@@ -15,7 +15,7 @@ const vertexShader = `
     vPulse = 0.78 + 0.22 * sin(uTime * 1.45 + p.x + p.y);
     vec4 viewPosition = viewMatrix * modelMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aScale * uPixelRatio * (24.0 / -viewPosition.z);
+    gl_PointSize = aScale * uPixelRatio * (32.0 / -viewPosition.z);
   }
 `
 
@@ -25,11 +25,11 @@ const fragmentShader = `
   varying float vPulse;
   void main() {
     float distanceToCenter = distance(gl_PointCoord, vec2(0.5));
-    float core = smoothstep(0.5, 0.04, distanceToCenter);
-    float halo = smoothstep(0.5, 0.18, distanceToCenter) * 0.45;
+    float core = smoothstep(0.5, 0.05, distanceToCenter);
+    float halo = smoothstep(0.5, 0.16, distanceToCenter) * 0.7;
     float strength = max(core, halo);
-    vec3 color = uColor * (0.72 + uShine * 1.15);
-    gl_FragColor = vec4(color, strength * vPulse * (0.82 + uShine * 0.35));
+    vec3 color = uColor * (1.05 + uShine * 0.55);
+    gl_FragColor = vec4(color, strength * vPulse * (0.92 + uShine * 0.18));
   }
 `
 
@@ -65,11 +65,11 @@ function NodeField() {
     if (!group.current || !material.current) return
     const elapsed = state.clock.elapsedTime
     const settle = Math.min(elapsed / 5.2, 1)
-    const shineValue = THREE.MathUtils.lerp(1.35, 0.18, 1 - Math.pow(1 - settle, 2.4))
+    const shineValue = THREE.MathUtils.lerp(1.2, 0.62, 1 - Math.pow(1 - settle, 2.4))
     material.current.uniforms.uTime.value = elapsed
     material.current.uniforms.uShine.value = shineValue
     if (lineMaterial.current) {
-      lineMaterial.current.opacity = THREE.MathUtils.lerp(0.82, 0.34, settle)
+      lineMaterial.current.opacity = THREE.MathUtils.lerp(0.78, 0.58, settle)
     }
     group.current.rotation.y += delta * 0.03
     group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, state.pointer.y * 0.055, 0.04)
@@ -82,7 +82,7 @@ function NodeField() {
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[connections, 3]} />
         </bufferGeometry>
-        <lineBasicMaterial ref={lineMaterial} color="#b7e3ff" transparent opacity={0.82} />
+        <lineBasicMaterial ref={lineMaterial} color="#10213d" transparent opacity={0.78} />
       </lineSegments>
       <points>
         <bufferGeometry>
@@ -95,12 +95,12 @@ function NodeField() {
           fragmentShader={fragmentShader}
           transparent
           depthWrite={false}
-          blending={THREE.AdditiveBlending}
+          blending={THREE.NormalBlending}
           uniforms={{
             uTime: { value: 0 },
             uPixelRatio: { value: Math.min(window.devicePixelRatio, 1.5) },
-            uColor: { value: new THREE.Color('#7ec8ff') },
-            uShine: { value: 1.35 },
+            uColor: { value: new THREE.Color('#1877f2') },
+            uShine: { value: 1.2 },
           }}
         />
       </points>
