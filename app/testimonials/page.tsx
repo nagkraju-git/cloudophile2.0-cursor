@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 
+import { AccentHeading, pageKickerClass } from '@/components/accent-heading'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { getPageContent, getTestimonials } from '@/lib/site-content'
@@ -20,8 +21,8 @@ export default async function TestimonialsPage() {
       <main>
         <section className="border-b border-border">
           <div className="mx-auto max-w-7xl px-5 py-20 sm:py-24 lg:px-8 lg:py-28">
-            <p className="font-mono text-[0.875rem] uppercase tracking-[0.18em] text-primary">{content.eyebrow}</p>
-            <h1 className="mt-6 max-w-5xl text-balance text-5xl font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl">{content.title}</h1>
+            <p className={pageKickerClass}>{content.eyebrow}</p>
+            <AccentHeading className="mt-6 max-w-5xl text-balance text-5xl font-semibold leading-[0.98] tracking-[-0.045em] sm:text-7xl" text={content.title} />
             <p className="mt-8 max-w-3xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">{content.intro}</p>
           </div>
         </section>

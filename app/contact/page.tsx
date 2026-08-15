@@ -1,6 +1,7 @@
 import { Clock3, Mail, ShieldCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 
+import { AccentHeading, pageKickerClass } from '@/components/accent-heading'
 import { ContactForm } from '@/components/contact-form'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
@@ -26,7 +27,7 @@ export default async function ContactPage() {
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:py-28 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20 lg:px-8 lg:py-28">
           <div className="flex flex-col gap-10">
-            <div><p className="font-mono text-[0.875rem] uppercase tracking-[0.18em] text-primary">{content.eyebrow}</p><h1 className="mt-6 text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl">{content.title}</h1><p className="mt-8 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">{content.intro}</p></div>
+            <div><p className={pageKickerClass}>{content.eyebrow}</p><AccentHeading className="mt-6 text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl" text={content.title} /><p className="mt-8 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">{content.intro}</p></div>
             <div className="divide-y divide-border border-y border-border">{expectations.map(({ icon: Icon, title, copy }) => <div key={title} className="flex gap-4 py-5"><Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" /><div><h2 className="font-medium">{title}</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{copy}</p></div></div>)}</div>
           </div>
           <ContactForm />

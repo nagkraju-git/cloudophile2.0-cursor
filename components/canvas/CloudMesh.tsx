@@ -21,11 +21,15 @@ const vertexShader = `
 
 const fragmentShader = `
   uniform vec3 uColor;
+  uniform float uShine;
   varying float vPulse;
   void main() {
     float distanceToCenter = distance(gl_PointCoord, vec2(0.5));
-    float strength = smoothstep(0.5, 0.06, distanceToCenter);
-    gl_FragColor = vec4(uColor, strength * vPulse);
+    float core = smoothstep(0.5, 0.04, distanceToCenter);
+    float halo = smoothstep(0.5, 0.18, distanceToCenter) * 0.45;
+    float strength = max(core, halo);
+    vec3 color = uColor * (0.72 + uShine * 1.15);
+    gl_FragColor = vec4(color, strength * vPulse * (0.82 + uShine * 0.35));
   }
 `
 
@@ -37,6 +41,7 @@ function seededRandom(seed: number) {
 function NodeField() {
   const group = useRef<THREE.Group>(null)
   const material = useRef<THREE.ShaderMaterial>(null)
+  const lineMaterial = useRef<THREE.LineBasicMaterial>(null)
   const { positions, scales, connections } = useMemo(() => {
     const count = 120
     const pointPositions = new Float32Array(count * 3)
@@ -58,7 +63,14 @@ function NodeField() {
 
   useFrame((state, delta) => {
     if (!group.current || !material.current) return
-    material.current.uniforms.uTime.value = state.clock.elapsedTime
+    const elapsed = state.clock.elapsedTime
+    const settle = Math.min(elapsed / 5.2, 1)
+    const shineValue = THREE.MathUtils.lerp(1.35, 0.18, 1 - Math.pow(1 - settle, 2.4))
+    material.current.uniforms.uTime.value = elapsed
+    material.current.uniforms.uShine.value = shineValue
+    if (lineMaterial.current) {
+      lineMaterial.current.opacity = THREE.MathUtils.lerp(0.82, 0.34, settle)
+    }
     group.current.rotation.y += delta * 0.03
     group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, state.pointer.y * 0.055, 0.04)
     group.current.rotation.z = THREE.MathUtils.lerp(group.current.rotation.z, -state.pointer.x * 0.04, 0.04)
@@ -66,12 +78,42 @@ function NodeField() {
 
   return (
     <group ref={group} rotation={[0.08, 0, -0.08]}>
-      <lineSegments><bufferGeometry><bufferAttribute attach="attributes-position" args={[connections, 3]} /></bufferGeometry><lineBasicMaterial color="#73b9f6" transparent opacity={0.38} /></lineSegments>
-      <points><bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /><bufferAttribute attach="attributes-aScale" args={[scales, 1]} /></bufferGeometry><shaderMaterial ref={material} vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false} blending={THREE.NormalBlending} uniforms={{ uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 1.5) }, uColor: { value: new THREE.Color('#2b8de5') } }} /></points>
+      <lineSegments>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[connections, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial ref={lineMaterial} color="#b7e3ff" transparent opacity={0.82} />
+      </lineSegments>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+          <bufferAttribute attach="attributes-aScale" args={[scales, 1]} />
+        </bufferGeometry>
+        <shaderMaterial
+          ref={material}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          uniforms={{
+            uTime: { value: 0 },
+            uPixelRatio: { value: Math.min(window.devicePixelRatio, 1.5) },
+            uColor: { value: new THREE.Color('#7ec8ff') },
+            uShine: { value: 1.35 },
+          }}
+        />
+      </points>
     </group>
   )
 }
 
 export function CloudMesh() {
-  return <div className="pointer-events-none absolute inset-0 opacity-55" aria-hidden="true"><Canvas camera={{ position: [0, 0, 7], fov: 52 }} dpr={[1, 1.5]} gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}><NodeField /></Canvas></div>
+  return (
+    <div className="cloud-mesh pointer-events-none absolute inset-0" aria-hidden="true">
+      <Canvas camera={{ position: [0, 0, 7], fov: 52 }} dpr={[1, 1.5]} gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}>
+        <NodeField />
+      </Canvas>
+    </div>
+  )
 }

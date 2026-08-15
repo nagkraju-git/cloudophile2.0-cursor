@@ -6,17 +6,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
+import { navLinks } from '@/lib/site-nav'
 import { cn } from '@/lib/utils'
-
-const navLinks = [
-  { label: 'Home', href: '/' },
-  { label: 'Experience', href: '/experience' },
-  { label: 'Expertise', href: '/expertise' },
-  { label: 'Testimonials', href: '/testimonials' },
-  { label: 'Articles', href: '/articles' },
-  { label: 'Advisory', href: '/advisory' },
-  { label: 'Contact', href: '/contact' },
-]
 
 export function SiteHeader() {
   const pathname = usePathname()
@@ -33,7 +24,7 @@ export function SiteHeader() {
             return <Link key={link.href} href={link.href} aria-current={isActive ? 'page' : undefined} className={cn('shrink-0 border-b-2 border-transparent py-2 transition-colors hover:text-foreground', isActive && 'border-primary text-foreground')}>{link.label}</Link>
           })}
         </div>
-        <Button nativeButton={false} render={<Link href="/contact" />} size="sm" className="hidden shrink-0 lg:inline-flex">Start a conversation <ArrowRight data-icon="inline-end" /></Button>
+        <Button nativeButton={false} render={<Link href="/contact" />} size="sm" className="hidden shrink-0 lg:inline-flex">Book an appointment <ArrowRight data-icon="inline-end" /></Button>
       </nav>
     </header>
   )
