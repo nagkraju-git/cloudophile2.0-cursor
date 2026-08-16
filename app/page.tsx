@@ -20,7 +20,7 @@ export default function HomePage() {
   return (
     <main>
       <SiteHeader />
-      <section className="relative isolate min-h-[40rem] overflow-hidden border-b border-border">
+      <section className="relative isolate min-h-[40rem] overflow-hidden border-b border-border bg-[#F8FAFC]">
         <CloudMesh />
         <div className="relative mx-auto flex min-h-[40rem] max-w-7xl items-center px-5 py-20 sm:py-24 lg:px-8 lg:py-28">
           <div className="max-w-5xl">

@@ -1,10 +1,11 @@
-import { BrainCircuit, Cloud, Database, Network } from 'lucide-react'
+import { BrainCircuit, Database, Network } from 'lucide-react'
 
 import { AccentHeading, sectionKickerClass } from '@/components/accent-heading'
+import { CloudophileCloudIcon } from '@/components/cloudophile-cloud-icon'
 import { cn } from '@/lib/utils'
 
 const capabilities = [
-  { label: 'Cloud', copy: 'Platforms that scale with the enterprise.', icon: Cloud, kind: 'cloud' },
+  { label: 'Cloud', copy: 'Platforms that scale with the enterprise.', icon: CloudophileCloudIcon, kind: 'cloud' },
   { label: 'Data', copy: 'Trusted signals flowing into decisions.', icon: Database, kind: 'data' },
   { label: 'AI', copy: 'Agentic systems with accountable control.', icon: BrainCircuit, kind: 'ai' },
   { label: 'Architecture', copy: 'Connected systems with clear boundaries.', icon: Network, kind: 'architecture' },
@@ -21,7 +22,7 @@ export function CapabilityMotionGrid() {
         {capabilities.map(({ label, copy, icon: Icon, kind }) => (
           <article key={label} className="motion-card group overflow-hidden border border-border bg-card">
             <div className={`motion-visual motion-${kind}`} aria-hidden="true">
-              <Icon className="motion-icon" strokeWidth={1.5} />
+              <Icon className="motion-icon" strokeWidth={kind === 'cloud' ? 1.7 : 1.5} />
               <span className="motion-orbit motion-orbit-one" />
               <span className="motion-orbit motion-orbit-two" />
               <span className="motion-pulse" />

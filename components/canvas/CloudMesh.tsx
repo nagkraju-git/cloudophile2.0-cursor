@@ -1,144 +1,160 @@
 'use client'
 
-import { Line } from '@react-three/drei'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import type { LineSegments2 } from 'three-stdlib'
-import * as THREE from 'three'
+import { useEffect, useRef } from 'react'
 
-const vertexShader = `
-  uniform float uTime;
-  uniform float uPixelRatio;
-  uniform float uSize;
-  attribute float aScale;
-  varying float vPulse;
-  void main() {
-    vec3 p = position;
-    vPulse = 0.9 + 0.1 * sin(uTime * 0.9 + p.x * 0.35);
-    vec4 viewPosition = viewMatrix * modelMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aScale * uPixelRatio * (uSize / -viewPosition.z);
-  }
-`
+type Node = {
+  x: number
+  y: number
+  originX: number
+  originY: number
+  vx: number
+  vy: number
+  radius: number
+}
 
-const fragmentShader = `
-  uniform vec3 uColor;
-  varying float vPulse;
-  void main() {
-    vec2 offset = gl_PointCoord - vec2(0.5);
-    float distanceToCenter = length(offset);
-    float core = 1.0 - smoothstep(0.08, 0.28, distanceToCenter);
-    float halo = 1.0 - smoothstep(0.18, 0.5, distanceToCenter);
-    float strength = max(core, halo * 0.42);
-    gl_FragColor = vec4(uColor, strength * vPulse);
-  }
-`
-
-function seededRandom(seed: number) {
+function seeded(seed: number) {
   const value = Math.sin(seed * 999.91) * 43758.5453
   return value - Math.floor(value)
 }
 
-function NodeField() {
-  const group = useRef<THREE.Group>(null)
-  const material = useRef<THREE.ShaderMaterial>(null)
-  const lines = useRef<LineSegments2>(null)
-  const pixelRatio = useThree((state) => Math.min(state.gl.getPixelRatio(), 2))
+function NetworkCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  const { positions, scales, linePoints } = useMemo(() => {
-    const count = 88
-    const pointPositions = new Float32Array(count * 3)
-    const pointScales = new Float32Array(count)
-    const points: [number, number, number][] = []
-    const linePoints: [number, number, number][] = []
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const context = canvas.getContext('2d')
+    if (!context) return
 
-    for (let index = 0; index < count; index += 1) {
-      const x = (seededRandom(index + 1) - 0.5) * 13
-      const y = (seededRandom(index + 101) - 0.5) * 7
-      const z = (seededRandom(index + 201) - 0.5) * 2.4 - 0.8
-      pointPositions.set([x, y, z], index * 3)
-      pointScales[index] = 2.1 + seededRandom(index + 301) * 2.2
-      points.push([x, y, z])
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+    let width = 0
+    let height = 0
+    let nodes: Node[] = []
+    const pointer = { x: 0.5, y: 0.42 }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+
+    function layout() {
+      const parent = canvas!.parentElement
+      width = parent?.clientWidth || window.innerWidth
+      height = parent?.clientHeight || 640
+      canvas!.width = Math.floor(width * dpr)
+      canvas!.height = Math.floor(height * dpr)
+      canvas!.style.width = `${width}px`
+      canvas!.style.height = `${height}px`
+      context!.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      const count = Math.round(Math.min(34, Math.max(18, width / 48)))
+      nodes = Array.from({ length: count }, (_, index) => {
+        const x = 0.08 + seeded(index + 11) * 0.84
+        const y = 0.12 + seeded(index + 71) * 0.72
+        return {
+          x,
+          y,
+          originX: x,
+          originY: y,
+          vx: (seeded(index + 131) - 0.5) * 0.00018,
+          vy: (seeded(index + 191) - 0.5) * 0.00016,
+          radius: 1.1 + seeded(index + 251) * 1.15,
+        }
+      })
+      if (media.matches) draw(0)
     }
 
-    for (let index = 0; index < count; index += 1) {
-      for (let other = index + 1; other < count; other += 1) {
-        const dx = points[index][0] - points[other][0]
-        const dy = points[index][1] - points[other][1]
-        const dz = points[index][2] - points[other][2]
-        const distance = Math.hypot(dx, dy, dz)
-        if (distance < 2.35) {
-          linePoints.push(points[index], points[other])
+    function draw(time: number) {
+      context!.clearRect(0, 0, width, height)
+      const t = time * 0.00012
+      const parallaxX = (pointer.x - 0.5) * 0.035
+      const parallaxY = (pointer.y - 0.5) * 0.028
+
+      for (const node of nodes) {
+        if (!media.matches) {
+          node.x = node.originX + Math.sin(t + node.originY * 8) * 0.012 + node.vx * 120 + parallaxX
+          node.y = node.originY + Math.cos(t * 0.85 + node.originX * 7) * 0.01 + node.vy * 120 + parallaxY
         }
       }
+
+      context!.lineWidth = 1
+      for (let index = 0; index < nodes.length; index += 1) {
+        for (let other = index + 1; other < nodes.length; other += 1) {
+          const dx = (nodes[index].x - nodes[other].x) * width
+          const dy = (nodes[index].y - nodes[other].y) * height
+          const distance = Math.hypot(dx, dy)
+          if (distance > Math.min(width, height) * 0.16) continue
+          const alpha = (1 - distance / (Math.min(width, height) * 0.16)) * 0.09
+          context!.strokeStyle = `rgba(59, 130, 246, ${alpha})`
+          context!.beginPath()
+          context!.moveTo(nodes[index].x * width, nodes[index].y * height)
+          context!.lineTo(nodes[other].x * width, nodes[other].y * height)
+          context!.stroke()
+        }
+      }
+
+      for (const node of nodes) {
+        context!.beginPath()
+        context!.fillStyle = 'rgba(59, 130, 246, 0.22)'
+        context!.arc(node.x * width, node.y * height, node.radius + 1.8, 0, Math.PI * 2)
+        context!.fill()
+        context!.beginPath()
+        context!.fillStyle = 'rgba(16, 33, 61, 0.28)'
+        context!.arc(node.x * width, node.y * height, node.radius, 0, Math.PI * 2)
+        context!.fill()
+      }
+
+      if (!media.matches) frame = window.requestAnimationFrame(draw)
     }
 
-    return { positions: pointPositions, scales: pointScales, linePoints }
+    function onPointerMove(event: PointerEvent) {
+      pointer.x = event.clientX / window.innerWidth
+      pointer.y = event.clientY / window.innerHeight
+    }
+
+    layout()
+    draw(0)
+    window.addEventListener('resize', layout)
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('resize', layout)
+      window.removeEventListener('pointermove', onPointerMove)
+    }
   }, [])
 
-  useFrame((state, delta) => {
-    if (!group.current || !material.current) return
-    const elapsed = state.clock.elapsedTime
-    const sizeSettle = 1 - Math.pow(1 - Math.min(elapsed / 3.8, 1), 2.2)
-    material.current.uniforms.uTime.value = elapsed
-    material.current.uniforms.uSize.value = THREE.MathUtils.lerp(38, 24, sizeSettle)
-    const lineMaterial = lines.current?.material
-    if (lineMaterial && !Array.isArray(lineMaterial)) {
-      lineMaterial.opacity = THREE.MathUtils.lerp(0.18, 0.1, sizeSettle)
-    }
-    group.current.rotation.y += delta * 0.012
-    group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, state.pointer.y * 0.03, 2.2, delta)
-    group.current.rotation.z = THREE.MathUtils.damp(group.current.rotation.z, -state.pointer.x * 0.02, 2.2, delta)
-  })
-
-  return (
-    <group ref={group} rotation={[0.06, 0, -0.05]}>
-      <Line
-        ref={lines}
-        segments
-        points={linePoints}
-        color="#10213d"
-        lineWidth={1.05}
-        transparent
-        opacity={0.18}
-        depthWrite={false}
-        toneMapped={false}
-      />
-      <points>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-          <bufferAttribute attach="attributes-aScale" args={[scales, 1]} />
-        </bufferGeometry>
-        <shaderMaterial
-          ref={material}
-          vertexShader={vertexShader}
-          fragmentShader={fragmentShader}
-          transparent
-          depthWrite={false}
-          blending={THREE.NormalBlending}
-          toneMapped={false}
-          uniforms={{
-            uTime: { value: 0 },
-            uPixelRatio: { value: pixelRatio },
-            uColor: { value: new THREE.Color('#1877f2') },
-            uSize: { value: 38 },
-          }}
-        />
-      </points>
-    </group>
-  )
+  return <canvas ref={canvasRef} className="absolute inset-0 size-full" />
 }
 
 export function CloudMesh() {
+  const meshRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+    function onPointerMove(event: PointerEvent) {
+      if (media.matches || !mesh) return
+      const x = (event.clientX / window.innerWidth - 0.5) * 18
+      const y = (event.clientY / window.innerHeight - 0.5) * 12
+      mesh.style.transform = `translate3d(${x}px, ${y}px, 0)`
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onPointerMove)
+  }, [])
+
   return (
-    <div className="cloud-mesh pointer-events-none absolute inset-0" aria-hidden="true">
-      <Canvas
-        camera={{ position: [0, 0, 7], fov: 52 }}
-        dpr={[1, 2]}
-        gl={{ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false }}
-      >
-        <NodeField />
-      </Canvas>
+    <div className="hero-atmosphere pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="hero-atmosphere-wash" />
+      <div ref={meshRef} className="hero-atmosphere-motion">
+        <div className="hero-atmosphere-mesh" />
+        <div className="hero-atmosphere-orb hero-atmosphere-orb-a" />
+        <div className="hero-atmosphere-orb hero-atmosphere-orb-b" />
+        <div className="hero-atmosphere-orb hero-atmosphere-orb-c" />
+        <div className="hero-atmosphere-grid" />
+        <NetworkCanvas />
+      </div>
+      <div className="hero-atmosphere-vignette" />
     </div>
   )
 }
