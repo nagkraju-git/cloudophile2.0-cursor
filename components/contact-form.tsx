@@ -57,7 +57,7 @@ export function ContactForm() {
   const isSubmitting = status.type === 'submitting'
 
   return (
-    <form onSubmit={handleSubmit} className="border border-border bg-card p-6 sm:p-8" aria-busy={isSubmitting} noValidate={false}>
+    <form onSubmit={handleSubmit} className="relative border border-border bg-card p-6 sm:p-8" aria-busy={isSubmitting}>
       <FieldGroup>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field>
@@ -79,7 +79,7 @@ export function ContactForm() {
         </div>
         <Field data-invalid={!topic && status.type === 'error'}>
           <FieldLabel htmlFor="topic">What would you like to discuss?</FieldLabel>
-          <Select value={topic} onValueChange={(value) => setTopic(value ?? '')} required disabled={isSubmitting}>
+          <Select value={topic || null} onValueChange={(value) => setTopic(value ?? '')} required disabled={isSubmitting}>
             <SelectTrigger id="topic" className="h-11 w-full" aria-invalid={!topic && status.type === 'error'}><SelectValue placeholder="Select a topic" /></SelectTrigger>
             <SelectContent>
               <SelectGroup>
@@ -99,7 +99,7 @@ export function ContactForm() {
           <FieldLabel htmlFor="message">How can I help? <span aria-hidden="true" className="text-primary">*</span><span className="sr-only">required</span></FieldLabel>
           <Textarea id="message" name="message" required minLength={20} maxLength={3000} rows={7} placeholder="Share the decision, challenge, or opportunity you are working through." disabled={isSubmitting} />
         </Field>
-        <div className="hidden" aria-hidden="true">
+        <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
           <label htmlFor="website">Website</label>
           <input id="website" name="website" tabIndex={-1} autoComplete="off" />
         </div>

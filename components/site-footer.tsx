@@ -20,7 +20,7 @@ export function SiteFooter() {
         <div className="flex flex-col gap-8 border-b border-border pb-10 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <Link href="/" className="inline-flex" aria-label="Cloudophile home">
-              <Image src="/brands/cloudophile3.png" alt="Cloudophile" width={991} height={123} className="h-auto w-28 object-contain" />
+              <Image src="/brands/cloudophile3.png" alt="Cloudophile" width={112} height={14} sizes="112px" className="h-auto w-28 object-contain" />
             </Link>
             <p className="mt-3 text-xs text-muted-foreground">Enterprise Cloud, Data, AI, and technology leadership.</p>
           </div>

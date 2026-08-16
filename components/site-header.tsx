@@ -17,7 +17,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-xl">
       <nav className={cn(containerClass, 'grid min-h-20 max-w-screen-2xl grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 py-3 sm:py-0')} aria-label="Primary navigation">
         <Link href="/" className="flex shrink-0 items-center" aria-label="Cloudophile home">
-          <Image src="/brands/cloudophile3.png" alt="Cloudophile" width={991} height={123} priority className="h-auto w-32 object-contain sm:w-44" />
+          <Image src="/brands/cloudophile3.png" alt="Cloudophile" width={176} height={22} sizes="176px" priority className="h-auto w-32 object-contain sm:w-44" />
         </Link>
         <div className="col-span-3 row-start-2 flex min-w-0 items-center justify-start gap-4 overflow-x-auto text-sm font-medium text-muted-foreground sm:col-span-1 sm:row-start-auto sm:justify-center lg:gap-6">
           {navLinks.map((link) => {
