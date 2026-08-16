@@ -1,179 +1,183 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
 
-type Node = {
-  x: number
-  y: number
-  originX: number
-  originY: number
-  vx: number
-  vy: number
-  radius: number
-}
+const PRIMARY = '#1877f2'
+
+const vertexShader = `
+  uniform float uTime;
+  uniform float uPixelRatio;
+  uniform float uSize;
+  attribute float aScale;
+  varying float vPulse;
+
+  void main() {
+    vec3 p = position;
+    p.y += sin(p.x * 0.62 + uTime * 0.34) * 0.09;
+    p.x += cos(p.z * 0.55 + uTime * 0.22) * 0.05;
+    vPulse = 0.82 + 0.18 * sin(uTime * 0.9 + p.x + p.y);
+    vec4 viewPosition = viewMatrix * modelMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * viewPosition;
+    gl_PointSize = aScale * uSize * uPixelRatio * (26.0 / -viewPosition.z);
+  }
+`
+
+const fragmentShader = `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vPulse;
+
+  void main() {
+    vec2 uv = gl_PointCoord - vec2(0.5);
+    float d = length(uv);
+    float circle = 1.0 - smoothstep(0.34, 0.49, d);
+    float core = 1.0 - smoothstep(0.0, 0.2, d);
+    vec3 color = mix(uColor, vec3(1.0), core * 0.28);
+    gl_FragColor = vec4(color, circle * vPulse * uOpacity);
+  }
+`
 
 function seeded(seed: number) {
   const value = Math.sin(seed * 999.91) * 43758.5453
   return value - Math.floor(value)
 }
 
-function NetworkCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+function gaussian(seed: number) {
+  return (seeded(seed) + seeded(seed + 17) + seeded(seed + 41) + seeded(seed + 73)) / 4 - 0.5
+}
+
+function NodeField() {
+  const group = useRef<THREE.Group>(null)
+  const material = useRef<THREE.ShaderMaterial>(null)
+  const lineMaterial = useRef<THREE.LineBasicMaterial>(null)
+  const reduceMotion = useRef(false)
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const context = canvas.getContext('2d')
-    if (!context) return
+    reduceMotion.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }, [])
 
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let frame = 0
-    let width = 0
-    let height = 0
-    let nodes: Node[] = []
-    const pointer = { x: 0.5, y: 0.42 }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const { positions, scales, connections } = useMemo(() => {
+    const count = 128
+    const points: Array<[number, number, number]> = []
+    const pointScales = new Float32Array(count)
+    const lobes = [
+      { cx: 1.7, cy: 0.35, cz: -0.35, rx: 4.4, ry: 2.15, rz: 1.45 },
+      { cx: 0.15, cy: 0.95, cz: 0.15, rx: 3.3, ry: 1.75, rz: 1.2 },
+      { cx: 0.55, cy: -0.55, cz: -0.5, rx: 3.6, ry: 1.9, rz: 1.25 },
+    ]
 
-    function layout() {
-      const parent = canvas!.parentElement
-      width = parent?.clientWidth || window.innerWidth
-      height = parent?.clientHeight || 640
-      canvas!.width = Math.floor(width * dpr)
-      canvas!.height = Math.floor(height * dpr)
-      canvas!.style.width = `${width}px`
-      canvas!.style.height = `${height}px`
-      context!.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-      const count = Math.round(Math.min(34, Math.max(18, width / 48)))
-      const unit = Math.max(0.85, Math.min(1.4, Math.min(width, height) / 820))
-      nodes = Array.from({ length: count }, (_, index) => {
-        const x = 0.08 + seeded(index + 11) * 0.84
-        const y = 0.12 + seeded(index + 71) * 0.72
-        return {
-          x,
-          y,
-          originX: x,
-          originY: y,
-          vx: (seeded(index + 131) - 0.5) * 0.00018,
-          vy: (seeded(index + 191) - 0.5) * 0.00016,
-          radius: (1.85 + seeded(index + 251) * 1.55) * unit,
-        }
-      })
-      if (media.matches) draw(performance.now())
+    for (let index = 0; index < count; index += 1) {
+      const lobe = lobes[index % lobes.length]
+      const scatter = seeded(index + 9) > 0.78
+      const x = scatter ? (seeded(index + 1) - 0.45) * 12 : lobe.cx + gaussian(index + 1) * lobe.rx * 2.2
+      const y = scatter ? (seeded(index + 101) - 0.5) * 6.4 : lobe.cy + gaussian(index + 101) * lobe.ry * 2.2
+      const z = scatter ? (seeded(index + 201) - 0.5) * 2.8 - 0.6 : lobe.cz + gaussian(index + 201) * lobe.rz * 2.2
+      points.push([x, y, z])
+      const hub = index % 13 === 0
+      pointScales[index] = hub ? 3.6 + seeded(index + 301) * 2.4 : 1.35 + seeded(index + 301) * 2.85
     }
 
-    let startedAt = 0
+    const pointPositions = new Float32Array(count * 3)
+    points.forEach((point, index) => pointPositions.set(point, index * 3))
 
-    function draw(time: number) {
-      if (!startedAt) startedAt = time || performance.now()
-      context!.clearRect(0, 0, width, height)
-      const elapsed = Math.max(0, (time || performance.now()) - startedAt)
-      const settle = 1 - Math.pow(1 - Math.min(elapsed / 4200, 1), 2.25)
-      const intro = 1 - settle
-      const t = elapsed * 0.00012
-      const parallaxX = (pointer.x - 0.5) * 0.035
-      const parallaxY = (pointer.y - 0.5) * 0.028
-      const linkDistance = Math.min(width, height) * 0.16
-      const lineScale = 0.08 + intro * 0.14
-      const sizeScale = 1.28 + intro * 0.62
-      const glowAlpha = 0.26 + intro * 0.28
-      const coreAlpha = 0.46 + intro * 0.32
-
-      for (const node of nodes) {
-        if (!media.matches) {
-          node.x = node.originX + Math.sin(t + node.originY * 8) * 0.012 + node.vx * 120 + parallaxX
-          node.y = node.originY + Math.cos(t * 0.85 + node.originX * 7) * 0.01 + node.vy * 120 + parallaxY
-        }
+    const linePositions: number[] = []
+    const maxLinks = 3
+    const linkDistance = 2.35
+    for (let index = 0; index < count; index += 1) {
+      const linked: Array<{ other: number; dist: number }> = []
+      for (let other = 0; other < count; other += 1) {
+        if (other === index) continue
+        const dx = points[index][0] - points[other][0]
+        const dy = points[index][1] - points[other][1]
+        const dz = points[index][2] - points[other][2]
+        const dist = Math.hypot(dx, dy, dz)
+        if (dist < linkDistance) linked.push({ other, dist })
       }
-
-      context!.lineWidth = 1.05 + intro * 0.35
-      for (let index = 0; index < nodes.length; index += 1) {
-        for (let other = index + 1; other < nodes.length; other += 1) {
-          const dx = (nodes[index].x - nodes[other].x) * width
-          const dy = (nodes[index].y - nodes[other].y) * height
-          const distance = Math.hypot(dx, dy)
-          if (distance > linkDistance) continue
-          const alpha = (1 - distance / linkDistance) * lineScale
-          context!.strokeStyle = `rgba(59, 130, 246, ${alpha})`
-          context!.beginPath()
-          context!.moveTo(nodes[index].x * width, nodes[index].y * height)
-          context!.lineTo(nodes[other].x * width, nodes[other].y * height)
-          context!.stroke()
-        }
+      linked.sort((a, b) => a.dist - b.dist)
+      for (const link of linked.slice(0, maxLinks)) {
+        if (link.other < index) continue
+        linePositions.push(...points[index], ...points[link.other])
       }
-
-      for (const node of nodes) {
-        const radius = node.radius * sizeScale
-        const x = node.x * width
-        const y = node.y * height
-        context!.beginPath()
-        context!.fillStyle = `rgba(96, 165, 250, ${glowAlpha})`
-        context!.arc(x, y, radius + 3.4 + intro * 1.6, 0, Math.PI * 2)
-        context!.fill()
-        context!.beginPath()
-        context!.fillStyle = `rgba(59, 130, 246, ${coreAlpha})`
-        context!.arc(x, y, radius, 0, Math.PI * 2)
-        context!.fill()
-        context!.beginPath()
-        context!.fillStyle = `rgba(255, 255, 255, ${0.18 + intro * 0.22})`
-        context!.arc(x, y, Math.max(0.7, radius * 0.32), 0, Math.PI * 2)
-        context!.fill()
-      }
-
-      if (!media.matches) frame = window.requestAnimationFrame(draw)
     }
 
-    function onPointerMove(event: PointerEvent) {
-      pointer.x = event.clientX / window.innerWidth
-      pointer.y = event.clientY / window.innerHeight
-    }
-
-    layout()
-    startedAt = 0
-    frame = window.requestAnimationFrame(draw)
-    window.addEventListener('resize', layout)
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-
-    return () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('resize', layout)
-      window.removeEventListener('pointermove', onPointerMove)
+    return {
+      positions: pointPositions,
+      scales: pointScales,
+      connections: new Float32Array(linePositions),
     }
   }, [])
 
-  return <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+  useFrame((state, delta) => {
+    if (!group.current || !material.current) return
+    const elapsed = state.clock.elapsedTime
+    const settle = 1 - Math.pow(1 - Math.min(elapsed / 4.8, 1), 2.4)
+    material.current.uniforms.uTime.value = elapsed
+    material.current.uniforms.uOpacity.value = THREE.MathUtils.lerp(1, 0.36, settle)
+    material.current.uniforms.uSize.value = THREE.MathUtils.lerp(1.38, 1, settle)
+    if (lineMaterial.current) {
+      lineMaterial.current.opacity = THREE.MathUtils.lerp(0.42, 0.16, settle)
+    }
+    if (reduceMotion.current) return
+    group.current.rotation.y += delta * 0.014
+    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, state.pointer.y * 0.04, 0.03)
+    group.current.rotation.z = THREE.MathUtils.lerp(group.current.rotation.z, -state.pointer.x * 0.028, 0.03)
+  })
+
+  return (
+    <group ref={group} position={[1.15, 0.08, 0]} rotation={[0.08, -0.18, -0.06]}>
+      <lineSegments>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[connections, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial ref={lineMaterial} color={PRIMARY} transparent opacity={0.42} depthWrite={false} />
+      </lineSegments>
+      <points>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+          <bufferAttribute attach="attributes-aScale" args={[scales, 1]} />
+        </bufferGeometry>
+        <shaderMaterial
+          ref={material}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+          transparent
+          depthWrite={false}
+          blending={THREE.NormalBlending}
+          uniforms={{
+            uTime: { value: 0 },
+            uPixelRatio: { value: typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio, 1.75) },
+            uColor: { value: new THREE.Color(PRIMARY) },
+            uOpacity: { value: 1 },
+            uSize: { value: 1.38 },
+          }}
+        />
+      </points>
+    </group>
+  )
 }
 
 export function CloudMesh() {
-  const meshRef = useRef<HTMLDivElement>(null)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
-    const mesh = meshRef.current
-    if (!mesh) return
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-
-    function onPointerMove(event: PointerEvent) {
-      if (media.matches || !mesh) return
-      const x = (event.clientX / window.innerWidth - 0.5) * 18
-      const y = (event.clientY / window.innerHeight - 0.5) * 12
-      mesh.style.transform = `translate3d(${x}px, ${y}px, 0)`
-    }
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
-    return () => window.removeEventListener('pointermove', onPointerMove)
+    setMounted(true)
   }, [])
 
   return (
     <div className="hero-atmosphere pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <div className="hero-atmosphere-wash" />
-      <div ref={meshRef} className="hero-atmosphere-motion">
-        <div className="hero-atmosphere-mesh" />
-        <div className="hero-atmosphere-orb hero-atmosphere-orb-a" />
-        <div className="hero-atmosphere-orb hero-atmosphere-orb-b" />
-        <div className="hero-atmosphere-orb hero-atmosphere-orb-c" />
-        <div className="hero-atmosphere-grid" />
-        <NetworkCanvas />
-      </div>
+      {mounted ? (
+        <Canvas
+          className="absolute inset-0"
+          camera={{ position: [0, 0, 7.2], fov: 52 }}
+          dpr={[1, 1.75]}
+          gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+        >
+          <NodeField />
+        </Canvas>
+      ) : null}
       <div className="hero-atmosphere-vignette" />
     </div>
   )

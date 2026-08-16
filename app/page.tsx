@@ -23,7 +23,7 @@ export default function HomePage() {
       <SiteHeader />
       <section className="relative isolate overflow-hidden border-b border-border bg-[#F8FAFC]">
         <CloudMesh />
-        <Container className={cn('relative flex min-h-[32rem] items-center sm:min-h-[36rem] lg:min-h-[40rem]', space.hero)}>
+        <Container className={cn('relative z-10 flex min-h-[32rem] items-center sm:min-h-[36rem] lg:min-h-[40rem]', space.hero)}>
           <div className="max-w-5xl">
             <div className={cn('mb-8 flex items-center gap-3', pageKickerClass)}>
               <span className="block h-px w-10 bg-primary" />
