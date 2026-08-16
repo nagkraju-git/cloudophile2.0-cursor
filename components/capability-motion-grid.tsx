@@ -2,6 +2,7 @@ import { BrainCircuit, Database, Network } from 'lucide-react'
 
 import { AccentHeading, sectionKickerClass } from '@/components/accent-heading'
 import { CloudophileCloudIcon } from '@/components/cloudophile-cloud-icon'
+import { Section, stack } from '@/components/layout'
 import { cn } from '@/lib/utils'
 
 const capabilities = [
@@ -13,12 +14,12 @@ const capabilities = [
 
 export function CapabilityMotionGrid() {
   return (
-    <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24" aria-labelledby="systems-title">
-      <div className="mb-10 max-w-2xl">
+    <Section aria-labelledby="systems-title">
+      <div className={cn(stack.header, 'max-w-2xl')}>
         <p className={cn(sectionKickerClass, 'text-primary')}>Systems in motion</p>
-        <AccentHeading as="h2" id="systems-title" text="From infrastructure to intelligence." className="mt-4 text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl" />
+        <AccentHeading as="h2" id="systems-title" text="From infrastructure to intelligence." className={cn(stack.kicker, 'text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-5xl')} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={cn('grid sm:grid-cols-2 lg:grid-cols-4', stack.grid)}>
         {capabilities.map(({ label, copy, icon: Icon, kind }) => (
           <article key={label} className="motion-card group overflow-hidden border border-border bg-card">
             <div className={`motion-visual motion-${kind}`} aria-hidden="true">
@@ -27,13 +28,13 @@ export function CapabilityMotionGrid() {
               <span className="motion-orbit motion-orbit-two" />
               <span className="motion-pulse" />
             </div>
-            <div className="flex flex-col gap-2 border-t border-border p-5">
+            <div className={cn('flex flex-col border-t border-border p-6', stack.card)}>
               <h3 className="text-xl font-medium tracking-tight">{label}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">{copy}</p>
             </div>
           </article>
         ))}
       </div>
-    </section>
+    </Section>
   )
 }

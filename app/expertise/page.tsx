@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { AccentHeading, pageKickerClass, sectionKickerClass } from '@/components/accent-heading'
+import { Container, Section, space, stack } from '@/components/layout'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { getPageContent } from '@/lib/site-content'
@@ -45,31 +46,31 @@ export default async function ExpertisePage() {
     <main>
       <SiteHeader />
       <section className="border-b border-border">
-        <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8 lg:py-36">
+        <Container className={space.pageHero}>
           <p className={pageKickerClass}>{content.eyebrow}</p>
-          <AccentHeading className="mt-6 max-w-5xl text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl" text={content.title} />
-          <p className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground">{content.intro}</p>
-        </div>
+          <AccentHeading className={cn(stack.kicker, 'max-w-5xl text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl')} text={content.title} />
+          <p className={cn(stack.intro, 'max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground')}>{content.intro}</p>
+        </Container>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-28">
+      <Section>
         <div className="divide-y divide-border border-y border-border">
           {capabilities.map((capability) => (
-            <article key={capability.eyebrow} className="grid gap-8 py-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20 lg:py-14">
+            <article key={capability.eyebrow} className={cn('grid lg:grid-cols-[0.7fr_1.3fr]', stack.list, 'lg:gap-20')}>
               <p className={cn(sectionKickerClass, 'tracking-[0.16em] text-primary')}>{capability.eyebrow}</p>
-              <div className="grid gap-6 md:grid-cols-[1.15fr_0.85fr] md:gap-10">
-                <div className="flex flex-col gap-4">
+              <div className={cn('grid md:grid-cols-[1.15fr_0.85fr]', stack.grid)}>
+                <div className={cn('flex flex-col', stack.card)}>
                   <AccentHeading as="h2" className="text-balance text-3xl font-semibold tracking-[-0.03em]" text={capability.title} />
                   <p className="text-pretty leading-relaxed text-muted-foreground">{capability.description}</p>
                 </div>
-                <ul className="flex flex-col gap-3 border-l border-border pl-5 text-sm text-foreground/80">
+                <ul className="flex flex-col gap-3 border-l border-border pl-5 text-sm text-foreground/80 sm:pl-6">
                   {capability.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}
                 </ul>
               </div>
             </article>
           ))}
         </div>
-      </section>
+      </Section>
       <SiteFooter />
     </main>
   )

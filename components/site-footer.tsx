@@ -5,8 +5,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { Container, space } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { getNextPage, navLinks } from '@/lib/site-nav'
+import { cn } from '@/lib/utils'
 
 export function SiteFooter() {
   const pathname = usePathname()
@@ -14,8 +16,8 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-10 lg:px-8">
-        <div className="flex flex-col gap-8 border-b border-border pb-8 lg:flex-row lg:items-end lg:justify-between">
+      <Container className={cn(space.footer, 'flex flex-col gap-10 lg:gap-12')}>
+        <div className="flex flex-col gap-8 border-b border-border pb-10 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <Link href="/" className="inline-flex" aria-label="Cloudophile home">
               <Image src="/brands/cloudophile3.png" alt="Cloudophile" width={991} height={123} className="h-auto w-28 object-contain" />
@@ -35,7 +37,7 @@ export function SiteFooter() {
           </nav>
           <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Nag Kakarla</p>
         </div>
-      </div>
+      </Container>
     </footer>
   )
 }

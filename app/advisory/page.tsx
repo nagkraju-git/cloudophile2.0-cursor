@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import type { Metadata } from 'next'
 
 import { AccentHeading, pageKickerClass, sectionKickerClass } from '@/components/accent-heading'
+import { Container, Section, space, stack } from '@/components/layout'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { cn } from '@/lib/utils'
@@ -22,20 +23,20 @@ export default function AdvisoryPage() {
     <main>
       <SiteHeader />
       <section className="border-b border-border">
-        <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:py-28 lg:grid-cols-[1.2fr_0.8fr] lg:items-end lg:gap-20 lg:px-8 lg:py-32">
+        <Container className={cn(space.pageHero, 'grid lg:grid-cols-[1.2fr_0.8fr] lg:items-end', stack.grid, 'lg:gap-20')}>
           <div>
             <p className={pageKickerClass}>Executive advisory</p>
-            <AccentHeading className="mt-6 text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl" text="Make the next technology decision with conviction." />
+            <AccentHeading className={cn(stack.kicker, 'text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl')} text="Make the next technology decision with conviction." />
           </div>
           <p className="border-l border-primary/60 pl-6 text-pretty text-lg leading-relaxed text-muted-foreground">Independent, experience-backed guidance for leadership teams navigating enterprise AI, cloud modernization, platform strategy, transformation, and career inflection points.</p>
-        </div>
+        </Container>
       </section>
-      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24">
+      <Section>
         <p className={cn(sectionKickerClass, 'text-muted-foreground')}>Ways to work together</p>
-        <div className="mt-8 grid border-l border-t border-border md:grid-cols-2 lg:grid-cols-3">
+        <div className={cn('grid md:grid-cols-2 lg:grid-cols-3', stack.grid, 'mt-12 sm:mt-16 lg:mt-20')}>
           {engagements.map((engagement) => (
-            <article key={engagement.title} className="flex flex-col gap-8 border-b border-r border-border p-7 sm:p-9">
-              <div className="flex flex-col gap-4">
+            <article key={engagement.title} className="flex flex-col gap-8 border border-border p-7 sm:p-9">
+              <div className={cn('flex flex-col', stack.card)}>
                 <h2 className="text-2xl font-semibold tracking-[-0.025em]">{engagement.title}</h2>
                 <p className="leading-relaxed text-muted-foreground">{engagement.copy}</p>
               </div>
@@ -50,7 +51,7 @@ export default function AdvisoryPage() {
             </article>
           ))}
         </div>
-      </section>
+      </Section>
       <SiteFooter />
     </main>
   )

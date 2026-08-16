@@ -1,6 +1,7 @@
 import Image from 'next/image'
 
 import { sectionKickerClass } from '@/components/accent-heading'
+import { Container, space } from '@/components/layout'
 import { cn } from '@/lib/utils'
 
 const companies = [
@@ -30,13 +31,13 @@ function CompanyList({ hidden = false }: { hidden?: boolean }) {
 export function CompanyMarquee() {
   return (
     <section aria-labelledby="journey-title" className="overflow-hidden border-b border-border bg-card/40">
-      <div className="mx-auto flex max-w-7xl items-center gap-6 px-5 py-6 lg:px-8">
+      <Container className={cn(space.compact, 'flex items-center gap-6 sm:gap-8')}>
         <p id="journey-title" className={cn(sectionKickerClass, 'shrink-0 text-muted-foreground')}>Techno-leadership journey</p>
         <div className="marquee-track flex min-w-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
           <CompanyList />
           <CompanyList hidden />
         </div>
-      </div>
+      </Container>
     </section>
   )
 }
