@@ -45,6 +45,7 @@ function NetworkCanvas() {
       context!.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const count = Math.round(Math.min(34, Math.max(18, width / 48)))
+      const unit = Math.max(0.85, Math.min(1.4, Math.min(width, height) / 820))
       nodes = Array.from({ length: count }, (_, index) => {
         const x = 0.08 + seeded(index + 11) * 0.84
         const y = 0.12 + seeded(index + 71) * 0.72
@@ -55,17 +56,28 @@ function NetworkCanvas() {
           originY: y,
           vx: (seeded(index + 131) - 0.5) * 0.00018,
           vy: (seeded(index + 191) - 0.5) * 0.00016,
-          radius: 1.1 + seeded(index + 251) * 1.15,
+          radius: (1.85 + seeded(index + 251) * 1.55) * unit,
         }
       })
-      if (media.matches) draw(0)
+      if (media.matches) draw(performance.now())
     }
 
+    let startedAt = 0
+
     function draw(time: number) {
+      if (!startedAt) startedAt = time || performance.now()
       context!.clearRect(0, 0, width, height)
-      const t = time * 0.00012
+      const elapsed = Math.max(0, (time || performance.now()) - startedAt)
+      const settle = 1 - Math.pow(1 - Math.min(elapsed / 4200, 1), 2.25)
+      const intro = 1 - settle
+      const t = elapsed * 0.00012
       const parallaxX = (pointer.x - 0.5) * 0.035
       const parallaxY = (pointer.y - 0.5) * 0.028
+      const linkDistance = Math.min(width, height) * 0.16
+      const lineScale = 0.08 + intro * 0.14
+      const sizeScale = 1.28 + intro * 0.62
+      const glowAlpha = 0.26 + intro * 0.28
+      const coreAlpha = 0.46 + intro * 0.32
 
       for (const node of nodes) {
         if (!media.matches) {
@@ -74,14 +86,14 @@ function NetworkCanvas() {
         }
       }
 
-      context!.lineWidth = 1
+      context!.lineWidth = 1.05 + intro * 0.35
       for (let index = 0; index < nodes.length; index += 1) {
         for (let other = index + 1; other < nodes.length; other += 1) {
           const dx = (nodes[index].x - nodes[other].x) * width
           const dy = (nodes[index].y - nodes[other].y) * height
           const distance = Math.hypot(dx, dy)
-          if (distance > Math.min(width, height) * 0.16) continue
-          const alpha = (1 - distance / (Math.min(width, height) * 0.16)) * 0.09
+          if (distance > linkDistance) continue
+          const alpha = (1 - distance / linkDistance) * lineScale
           context!.strokeStyle = `rgba(59, 130, 246, ${alpha})`
           context!.beginPath()
           context!.moveTo(nodes[index].x * width, nodes[index].y * height)
@@ -91,13 +103,20 @@ function NetworkCanvas() {
       }
 
       for (const node of nodes) {
+        const radius = node.radius * sizeScale
+        const x = node.x * width
+        const y = node.y * height
         context!.beginPath()
-        context!.fillStyle = 'rgba(59, 130, 246, 0.22)'
-        context!.arc(node.x * width, node.y * height, node.radius + 1.8, 0, Math.PI * 2)
+        context!.fillStyle = `rgba(96, 165, 250, ${glowAlpha})`
+        context!.arc(x, y, radius + 3.4 + intro * 1.6, 0, Math.PI * 2)
         context!.fill()
         context!.beginPath()
-        context!.fillStyle = 'rgba(16, 33, 61, 0.28)'
-        context!.arc(node.x * width, node.y * height, node.radius, 0, Math.PI * 2)
+        context!.fillStyle = `rgba(59, 130, 246, ${coreAlpha})`
+        context!.arc(x, y, radius, 0, Math.PI * 2)
+        context!.fill()
+        context!.beginPath()
+        context!.fillStyle = `rgba(255, 255, 255, ${0.18 + intro * 0.22})`
+        context!.arc(x, y, Math.max(0.7, radius * 0.32), 0, Math.PI * 2)
         context!.fill()
       }
 
@@ -110,7 +129,8 @@ function NetworkCanvas() {
     }
 
     layout()
-    draw(0)
+    startedAt = 0
+    frame = window.requestAnimationFrame(draw)
     window.addEventListener('resize', layout)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
 
