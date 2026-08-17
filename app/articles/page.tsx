@@ -2,9 +2,12 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { AccentHeading, pageKickerClass, sectionKickerClass } from '@/components/accent-heading'
+import { Container, Section, space, stack } from '@/components/layout'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { getPageContent } from '@/lib/site-content'
+import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Articles',
@@ -45,35 +48,35 @@ export default async function ArticlesPage() {
     <main>
       <SiteHeader />
       <section className="border-b border-border">
-        <div className="mx-auto max-w-7xl px-5 py-20 sm:py-28 lg:px-8 lg:py-36">
-          <p className="font-mono text-[0.875rem] uppercase tracking-[0.18em] text-primary">{content.eyebrow}</p>
-          <h1 className="mt-6 max-w-5xl text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl">{content.title}</h1>
-          <p className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground">{content.intro}</p>
-        </div>
+        <Container className={space.pageHero}>
+          <p className={pageKickerClass}>{content.eyebrow}</p>
+          <AccentHeading className={cn(stack.kicker, 'max-w-5xl text-balance text-5xl font-semibold leading-none tracking-[-0.045em] sm:text-7xl')} text={content.title} />
+          <p className={cn(stack.intro, 'max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground')}>{content.intro}</p>
+        </Container>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-28">
-        <div className="grid border-l border-t border-border md:grid-cols-2">
+      <Section>
+        <div className={cn('grid md:grid-cols-2', stack.grid)}>
           {articles.map((article) => (
-            <article key={article.title} className="group flex min-h-80 flex-col justify-between gap-10 border-b border-r border-border p-7 transition-colors hover:bg-card sm:p-10">
-              <div className="flex items-center justify-between gap-4 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            <article key={article.title} className="group flex min-h-80 flex-col justify-between gap-10 border border-border p-7 transition-colors hover:bg-card sm:p-10">
+              <div className={cn('flex items-center justify-between gap-4', sectionKickerClass, 'tracking-[0.16em] text-muted-foreground')}>
                 <span className="text-primary">{article.category}</span>
                 <span>{article.readTime}</span>
               </div>
-              <div className="flex flex-col gap-5">
-                <h2 className="text-balance text-2xl font-semibold tracking-[-0.025em] sm:text-3xl">{article.title}</h2>
+              <div className={cn('flex flex-col', stack.card)}>
+                <AccentHeading as="h2" className="text-balance text-2xl font-semibold tracking-[-0.025em] sm:text-3xl" text={article.title} />
                 <p className="text-pretty leading-relaxed text-muted-foreground">{article.summary}</p>
-                <Link href="/contact" className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+                <Link href="/contact" className="inline-flex items-center gap-2 pt-1 text-sm font-medium text-foreground">
                   Discuss this topic <ArrowUpRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
             </article>
           ))}
         </div>
-        <p className="mt-8 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-12 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:mt-16">
           Full essays are being prepared for publication. In the meantime, connect to discuss any of these themes with Nag.
         </p>
-      </section>
+      </Section>
       <SiteFooter />
     </main>
   )

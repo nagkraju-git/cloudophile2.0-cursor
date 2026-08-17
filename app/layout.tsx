@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { Suspense } from 'react'
 
 import './globals.css'
 
@@ -73,7 +74,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="font-sans antialiased">
         {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        <Suspense fallback={null}>
+          {process.env.NODE_ENV === 'production' ? <Analytics /> : null}
+        </Suspense>
       </body>
     </html>
   )
