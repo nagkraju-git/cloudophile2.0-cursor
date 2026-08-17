@@ -142,9 +142,9 @@
 }
 
 .hero-infra-land {
-  fill: #e7eef6;
-  stroke: #c9d7e6;
-  stroke-width: 0.9;
+  fill: #d5e1ee;
+  stroke: #8fa6bd;
+  stroke-width: 1.15;
 }
 
 .hero-infra-backbone {
@@ -209,7 +209,7 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgb(247 249 252 / 0.82) 0%, rgb(247 249 252 / 0.42) 18%, transparent 38%),
+    linear-gradient(90deg, rgb(247 249 252 / 0.62) 0%, rgb(247 249 252 / 0.22) 16%, transparent 34%),
     linear-gradient(180deg, transparent 68%, #f8fafc 100%);
 }
 
