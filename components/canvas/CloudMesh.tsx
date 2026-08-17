@@ -4,7 +4,8 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 
-const PRIMARY = '#1877f2'
+const SITE_BLUE = new THREE.Color('#1877f2')
+const LIGHT_BLUE = new THREE.Color('#1877f2').lerp(new THREE.Color('#ffffff'), 0.34)
 
 const vertexShader = `
   uniform float uTime;
@@ -15,37 +16,34 @@ const vertexShader = `
 
   void main() {
     vec3 p = position;
-    p.y += sin(p.x * 0.62 + uTime * 0.34) * 0.09;
-    p.x += cos(p.z * 0.55 + uTime * 0.22) * 0.05;
-    vPulse = 0.82 + 0.18 * sin(uTime * 0.9 + p.x + p.y);
+    p.y += sin(p.x * 0.7 + uTime * 0.32) * 0.16;
+    p.x += cos(p.y * 0.45 + uTime * 0.2) * 0.14;
+    p.z += sin(p.x * 0.35 + uTime * 0.18) * 0.1;
+    vPulse = 0.74 + 0.26 * sin(uTime * 0.85 + p.x + p.y);
     vec4 viewPosition = viewMatrix * modelMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = aScale * uSize * uPixelRatio * (26.0 / -viewPosition.z);
+    gl_PointSize = aScale * uSize * uPixelRatio * (20.0 / -viewPosition.z);
   }
 `
 
 const fragmentShader = `
   uniform vec3 uColor;
+  uniform float uShine;
   uniform float uOpacity;
   varying float vPulse;
 
   void main() {
-    vec2 uv = gl_PointCoord - vec2(0.5);
-    float d = length(uv);
-    float circle = 1.0 - smoothstep(0.34, 0.49, d);
-    float core = 1.0 - smoothstep(0.0, 0.2, d);
-    vec3 color = mix(uColor, vec3(1.0), core * 0.28);
-    gl_FragColor = vec4(color, circle * vPulse * uOpacity);
+    float d = distance(gl_PointCoord, vec2(0.5));
+    float glow = smoothstep(0.5, 0.08, d);
+    float core = smoothstep(0.22, 0.0, d);
+    vec3 color = mix(uColor, vec3(1.0), core * (0.22 + uShine * 0.38));
+    gl_FragColor = vec4(color, glow * vPulse * uOpacity * (0.88 + uShine * 0.22));
   }
 `
 
-function seeded(seed: number) {
+function seededRandom(seed: number) {
   const value = Math.sin(seed * 999.91) * 43758.5453
   return value - Math.floor(value)
-}
-
-function gaussian(seed: number) {
-  return (seeded(seed) + seeded(seed + 17) + seeded(seed + 41) + seeded(seed + 73)) / 4 - 0.5
 }
 
 function NodeField() {
@@ -53,52 +51,48 @@ function NodeField() {
   const material = useRef<THREE.ShaderMaterial>(null)
   const lineMaterial = useRef<THREE.LineBasicMaterial>(null)
   const reduceMotion = useRef(false)
+  const color = useMemo(() => SITE_BLUE.clone(), [])
 
   useEffect(() => {
     reduceMotion.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   }, [])
 
   const { positions, scales, connections } = useMemo(() => {
-    const count = 128
-    const points: Array<[number, number, number]> = []
-    const pointScales = new Float32Array(count)
-    const lobes = [
-      { cx: 1.7, cy: 0.35, cz: -0.35, rx: 4.4, ry: 2.15, rz: 1.45 },
-      { cx: 0.15, cy: 0.95, cz: 0.15, rx: 3.3, ry: 1.75, rz: 1.2 },
-      { cx: 0.55, cy: -0.55, cz: -0.5, rx: 3.6, ry: 1.9, rz: 1.25 },
-    ]
-
-    for (let index = 0; index < count; index += 1) {
-      const lobe = lobes[index % lobes.length]
-      const scatter = seeded(index + 9) > 0.78
-      const x = scatter ? (seeded(index + 1) - 0.45) * 12 : lobe.cx + gaussian(index + 1) * lobe.rx * 2.2
-      const y = scatter ? (seeded(index + 101) - 0.5) * 6.4 : lobe.cy + gaussian(index + 101) * lobe.ry * 2.2
-      const z = scatter ? (seeded(index + 201) - 0.5) * 2.8 - 0.6 : lobe.cz + gaussian(index + 201) * lobe.rz * 2.2
-      points.push([x, y, z])
-      const hub = index % 13 === 0
-      pointScales[index] = hub ? 3.6 + seeded(index + 301) * 2.4 : 1.35 + seeded(index + 301) * 2.85
-    }
-
+    const count = 118
     const pointPositions = new Float32Array(count * 3)
-    points.forEach((point, index) => pointPositions.set(point, index * 3))
-
+    const pointScales = new Float32Array(count)
     const linePositions: number[] = []
-    const maxLinks = 3
-    const linkDistance = 2.35
+
     for (let index = 0; index < count; index += 1) {
-      const linked: Array<{ other: number; dist: number }> = []
-      for (let other = 0; other < count; other += 1) {
-        if (other === index) continue
-        const dx = points[index][0] - points[other][0]
-        const dy = points[index][1] - points[other][1]
-        const dz = points[index][2] - points[other][2]
-        const dist = Math.hypot(dx, dy, dz)
-        if (dist < linkDistance) linked.push({ other, dist })
+      const x = (seededRandom(index + 1) - 0.5) * 13
+      const y = (seededRandom(index + 101) - 0.5) * 7
+      const z = (seededRandom(index + 201) - 0.5) * 3 - 1
+      pointPositions.set([x, y, z], index * 3)
+      const large = seededRandom(index + 401) > 0.72
+      pointScales[index] = large
+        ? 3.4 + seededRandom(index + 301) * 2.6
+        : 0.85 + seededRandom(index + 301) * 1.55
+
+      if (index > 0 && index % 3 !== 0) {
+        const previous = (index - 1) * 3
+        linePositions.push(
+          pointPositions[previous], pointPositions[previous + 1], pointPositions[previous + 2],
+          x, y, z,
+        )
       }
-      linked.sort((a, b) => a.dist - b.dist)
-      for (const link of linked.slice(0, maxLinks)) {
-        if (link.other < index) continue
-        linePositions.push(...points[index], ...points[link.other])
+      if (index > 5 && index % 4 === 0) {
+        const skip = (index - 5) * 3
+        linePositions.push(
+          pointPositions[skip], pointPositions[skip + 1], pointPositions[skip + 2],
+          x, y, z,
+        )
+      }
+      if (index > 9 && index % 7 === 0) {
+        const skip = (index - 9) * 3
+        linePositions.push(
+          pointPositions[skip], pointPositions[skip + 1], pointPositions[skip + 2],
+          x, y, z,
+        )
       }
     }
 
@@ -112,26 +106,30 @@ function NodeField() {
   useFrame((state, delta) => {
     if (!group.current || !material.current) return
     const elapsed = state.clock.elapsedTime
-    const settle = 1 - Math.pow(1 - Math.min(elapsed / 4.8, 1), 2.4)
+    const settle = 1 - Math.pow(1 - Math.min(elapsed / 11.5, 1), 1.65)
+    color.copy(SITE_BLUE).lerp(LIGHT_BLUE, settle)
     material.current.uniforms.uTime.value = elapsed
-    material.current.uniforms.uOpacity.value = THREE.MathUtils.lerp(1, 0.36, settle)
-    material.current.uniforms.uSize.value = THREE.MathUtils.lerp(1.38, 1, settle)
+    material.current.uniforms.uColor.value.copy(color)
+    material.current.uniforms.uShine.value = THREE.MathUtils.lerp(1.35, 0.42, settle)
+    material.current.uniforms.uOpacity.value = THREE.MathUtils.lerp(1, 0.68, settle)
+    material.current.uniforms.uSize.value = THREE.MathUtils.lerp(1.18, 1, settle)
     if (lineMaterial.current) {
-      lineMaterial.current.opacity = THREE.MathUtils.lerp(0.42, 0.16, settle)
+      lineMaterial.current.color.copy(color)
+      lineMaterial.current.opacity = THREE.MathUtils.lerp(0.34, 0.14, settle)
     }
     if (reduceMotion.current) return
-    group.current.rotation.y += delta * 0.014
-    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, state.pointer.y * 0.04, 0.03)
-    group.current.rotation.z = THREE.MathUtils.lerp(group.current.rotation.z, -state.pointer.x * 0.028, 0.03)
+    group.current.rotation.y += delta * 0.012
+    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, state.pointer.y * 0.035, 0.025)
+    group.current.rotation.z = THREE.MathUtils.lerp(group.current.rotation.z, -state.pointer.x * 0.025, 0.025)
   })
 
   return (
-    <group ref={group} position={[1.15, 0.08, 0]} rotation={[0.08, -0.18, -0.06]}>
+    <group ref={group} rotation={[0.08, 0, -0.08]}>
       <lineSegments>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[connections, 3]} />
         </bufferGeometry>
-        <lineBasicMaterial ref={lineMaterial} color={PRIMARY} transparent opacity={0.42} depthWrite={false} />
+        <lineBasicMaterial ref={lineMaterial} color="#1877f2" transparent opacity={0.34} depthWrite={false} />
       </lineSegments>
       <points>
         <bufferGeometry>
@@ -144,13 +142,14 @@ function NodeField() {
           fragmentShader={fragmentShader}
           transparent
           depthWrite={false}
-          blending={THREE.NormalBlending}
+          blending={THREE.AdditiveBlending}
           uniforms={{
             uTime: { value: 0 },
-            uPixelRatio: { value: typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio, 1.75) },
-            uColor: { value: new THREE.Color(PRIMARY) },
+            uPixelRatio: { value: typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio, 1.5) },
+            uColor: { value: SITE_BLUE.clone() },
+            uShine: { value: 1.35 },
             uOpacity: { value: 1 },
-            uSize: { value: 1.38 },
+            uSize: { value: 1.18 },
           }}
         />
       </points>
@@ -171,9 +170,9 @@ export function CloudMesh() {
       {mounted ? (
         <Canvas
           className="absolute inset-0"
-          camera={{ position: [0, 0, 7.2], fov: 52 }}
-          dpr={[1, 1.75]}
-          gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+          camera={{ position: [0, 0, 7], fov: 52 }}
+          dpr={[1, 1.5]}
+          gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}
         >
           <NodeField />
         </Canvas>

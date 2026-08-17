@@ -125,9 +125,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(90deg, rgb(247 249 252 / 0.72) 0%, rgb(247 249 252 / 0.28) 22%, transparent 46%),
-    linear-gradient(180deg, transparent 58%, #f8fafc 100%);
+  background: linear-gradient(180deg, transparent 70%, #f8fafc 100%);
 }
 
 .marquee-track:hover .marquee-group { animation-play-state: paused; }
